@@ -175,19 +175,20 @@ export async function updatePlaylist(card: Card): Promise<PublishResult> {
 
   // Generated icons (Numbers/PixelNum) are data: URLs; Yoto only accepts
   // yoto:#<mediaId> in display.icon16x16. Upload each distinct one first (deduped
-  // by content hash) and map data-URL -> yoto ref. A failed upload just leaves
-  // that track on its original icon rather than failing the whole publish.
+  // by content hash). Abort before saving if any icon cannot be published.
+  const invalidIcon = card.tracks.find((t) => t.icon && !t.icon.startsWith('data:') && !toIconRef(t.icon));
+  if (invalidIcon) {
+    return { ok: false, reason: `Unrecognized icon for "${invalidIcon.title}" - choose another icon` };
+  }
   const dataIcons = [...new Set(card.tracks.map((t) => t.icon).filter((ic): ic is string => !!ic && ic.startsWith('data:')))];
   const refByData = new Map<string, string>();
-  await Promise.all(
-    dataIcons.map(async (d) => {
-      try {
-        refByData.set(d, await uploadDisplayIcon(d));
-      } catch {
-        /* keep original icon on failure */
-      }
-    }),
-  );
+  try {
+    await Promise.all(dataIcons.map(async (d) => {
+      refByData.set(d, await uploadDisplayIcon(d));
+    }));
+  } catch (e) {
+    return { ok: false, reason: `Could not save track icons: ${e instanceof Error ? e.message : String(e)}` };
+  }
 
   // Rebuild chapters in the user's (possibly reordered) track order. We start
   // from each track's ORIGINAL canonical chapter so every `yoto:#` media/icon

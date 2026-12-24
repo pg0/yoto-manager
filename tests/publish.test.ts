@@ -161,6 +161,23 @@ describe('media refs', () => {
     expect(sentChapters()[0].tracks[0].trackUrl).toBe('yoto:#aaa');
   });
 
+  it('does not save a partial playlist when one icon upload fails', async () => {
+    uploadDisplayIcon.mockRejectedValueOnce(new Error('upload 429'));
+    const result = await updatePlaylist(card([
+      row('00', 'One', { icon: 'data:image/png;base64,AAA' }),
+      row('01', 'Two', { icon: 'data:image/png;base64,BBB' }),
+      row('02', 'Three'),
+    ]));
+    expect(result).toMatchObject({ ok: false, reason: expect.stringContaining('upload 429') });
+    expect(yotoFetch).not.toHaveBeenCalled();
+  });
+
+  it('reports an unrecognized icon rather than silently restoring the original', async () => {
+    const result = await updatePlaylist(card([row('00', 'One', { icon: 'https://example.org/icon.png' })]));
+    expect(result).toMatchObject({ ok: false, reason: expect.stringContaining('One') });
+    expect(yotoFetch).not.toHaveBeenCalled();
+  });
+
   it('uploads a generated data: icon and sends the returned ref', async () => {
     await updatePlaylist(card([row('00', 'One', { icon: 'data:image/png;base64,AAA' })]));
 
