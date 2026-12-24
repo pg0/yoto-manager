@@ -14,6 +14,7 @@ Sign in with your own Yoto account; you only ever see and edit your own cards.
 - Bulk rename with live preview: auto-numbering and find & replace (regex works).
 - Assign icons in bulk, from the Yoto icon library or your own uploads.
 - Upload MP3s straight onto a card.
+- Choose **Add stream** for a direct MP3 or AAC URL. To change it, open the arrow menu beside the track title and choose **Edit stream URL**. Publish to send changes to Yoto. Streams require Wi-Fi.
 - See what your Yoto player is playing right now, and control it: play/pause, stop, volume, sleep timer, and send a playlist to the box.
 
 ## Local-first

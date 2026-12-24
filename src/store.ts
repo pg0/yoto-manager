@@ -214,6 +214,8 @@ interface State {
   openIconPicker: (uid?: string) => void;
   /** open the audio trim editor for one track */
   openAudioEditor: (uid: string) => void;
+  openStream: (uid?: string) => void;
+  saveStream: (title: string, url: string, format: string) => void;
   /** replace a track's audio after a cut (new yoto:# ref + duration/size), dirty */
   applyTrackAudio: (uid: string, patch: { trackUrl: string; duration: number; size: number }) => void;
   closeDrawer: () => void;
@@ -925,6 +927,24 @@ export const useStore = create<State>((set, get) => ({
   openDrawer: (m) => set({ drawer: m, iconTargetUid: null }),
   openIconPicker: (uid) => set({ drawer: 'icon', iconTargetUid: uid ?? null }),
   openAudioEditor: (uid) => set({ drawer: 'audioedit', audioEditUid: uid }),
+  openStream: (uid) => set({ drawer: 'stream', audioEditUid: uid ?? null }),
+  saveStream: (title, trackUrl, streamFormat) => {
+    const s = get();
+    const card = s.activeCard();
+    const uid = s.audioEditUid;
+    if (!card || (uid && !card.tracks.some((t) => t.uid === uid))) {
+      return s.showToast('The stream target is no longer available');
+    }
+    const patch = { title, trackUrl, streamFormat, duration: 0, size: 0 };
+    const key = `stream:${crypto.randomUUID()}`;
+    const tracks = uid
+      ? card.tracks.map((t) => t.uid === uid ? { ...t, ...patch } : t)
+      : [...card.tracks, { ...patch, key, uid: `${card.id}:${key}`, icon: null, emoji: null }];
+    const cards = s.cards.map((c) => c.id === card.id ? { ...c, tracks, dirty: true } : c);
+    persist(cards);
+    set({ cards, undoStack: [...s.undoStack, JSON.stringify(card.tracks)].slice(-50),
+      drawer: null, audioEditUid: null });
+  },
   applyTrackAudio: (uid, patch) => {
     const s = get();
     const card = s.activeCard();

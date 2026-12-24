@@ -220,7 +220,8 @@ export async function fetchCardDetail(cardId: string): Promise<CardDetail> {
       icon: iconOf(ch.display) ?? iconOf(tr?.display),
       emoji: null,
       overlayLabel: ch.overlayLabel ?? tr?.overlayLabel,
-      trackUrl: signedByKey?.get(ch.key) ?? rawTrack,
+      trackUrl: tr?.type === 'stream' ? rawTrack : signedByKey?.get(ch.key) ?? rawTrack,
+      streamFormat: tr?.type === 'stream' ? tr.format || 'mp3' : undefined,
     };
   });
 

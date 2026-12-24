@@ -70,6 +70,16 @@ beforeEach(() => {
   } as RawCardFull);
 });
 
+it('publishes new and edited streams without confusing signed audio previews with streams', async () => {
+  const stream = { streamFormat: 'aac', trackUrl: 'https://example.org/live', duration: 0, size: 0 };
+  await updatePlaylist(card([row('00', 'Radio', stream), row('stream:new', 'New', stream),
+    row('01', 'Audio', { trackUrl: 'https://example.org/signed' })]));
+  const tracks = sentChapters().map((ch) => ch.tracks[0]);
+  expect(tracks[0]).toMatchObject({ title: 'Radio', type: 'stream', format: 'aac', trackUrl: stream.trackUrl, duration: 0 });
+  expect(tracks[1]).toMatchObject({ title: 'New', type: 'stream', trackUrl: stream.trackUrl });
+  expect(tracks[2].trackUrl).toBe('yoto:#bbb');
+});
+
 describe('deleting one track', () => {
   it('removes only that chapter and leaves the other media refs untouched', async () => {
     const res = await updatePlaylist(card([row('00', 'One'), row('02', 'Three')]));

@@ -21,6 +21,8 @@ export interface Track {
   onEnd?: TrackEnd;
   /** streamable media URL (secure-media.yotoplay.com) for in-app playback */
   trackUrl?: string;
+  /** Only external streams have a format here; uploaded audio uses signed preview URLs. */
+  streamFormat?: string;
 }
 
 /** Card-level playback config pushed to Yoto on publish. */
@@ -61,7 +63,7 @@ export interface Card {
 }
 
 export type SortKey = 'index' | 'title' | 'duration' | 'size';
-export type DrawerMode = 'rename' | 'icon' | 'audioedit' | null;
+export type DrawerMode = 'rename' | 'icon' | 'audioedit' | 'stream' | null;
 
 export interface RenameResult {
   uid: string;

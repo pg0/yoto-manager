@@ -315,12 +315,57 @@ export function Drawer() {
       <div className="drawer-back" onClick={closeDrawer} />
       {mode === 'rename' ? (
         <RenameDrawer />
+      ) : mode === 'stream' ? (
+        <StreamDrawer />
       ) : mode === 'audioedit' ? (
         <AudioEditDrawer />
       ) : (
         <IconDrawer />
       )}
     </>
+  );
+}
+
+function StreamDrawer() {
+  const track = useStore((s) => s.activeCard()?.tracks.find((t) => t.uid === s.audioEditUid));
+  const close = useStore((s) => s.closeDrawer);
+  const save = useStore((s) => s.saveStream);
+  const [title, setTitle] = useState(track?.title ?? '');
+  const [url, setUrl] = useState(track?.trackUrl ?? '');
+  const [format, setFormat] = useState(track?.streamFormat ?? 'mp3');
+  return (
+    <form className="drawer" onSubmit={(e) => {
+      e.preventDefault();
+      const value = url.trim();
+      if (!/^https?:\/\/[^\s/]+/i.test(value) || !URL.canParse(value)) {
+        return useStore.getState().showToast('Enter a valid HTTP or HTTPS stream URL');
+      }
+      save(title.trim(), value.replace(/^https?/i, (scheme) => scheme.toLowerCase()), format);
+    }}>
+      <div className="drawer-head"><h2>{track ? 'Edit stream URL' : 'Add stream'}</h2></div>
+      <div className="drawer-body">
+        <div className="field">
+          <label htmlFor="stream-title">Track title</label>
+          <input id="stream-title" type="text" required pattern=".*\S.*" autoFocus={!track}
+            value={title} onChange={(e) => setTitle(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="stream-url">Stream URL</label>
+          <input id="stream-url" type="text" inputMode="url" required autoFocus={!!track}
+            placeholder="https://example.com/live" value={url} onChange={(e) => setUrl(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="stream-format">Audio format</label>
+          <select id="stream-format" value={format} onChange={(e) => setFormat(e.target.value)}>
+            {[...new Set(['mp3', 'aac', format])].map((f) => <option key={f} value={f}>{f.toUpperCase()}</option>)}
+          </select>
+        </div>
+      </div>
+      <div className="drawer-foot">
+        <button type="button" className="tb" onClick={close}>Cancel</button>
+        <button type="submit" className="tb primary">{track ? 'Save changes' : 'Add stream'}</button>
+      </div>
+    </form>
   );
 }
 

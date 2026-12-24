@@ -56,6 +56,7 @@ export function Toolbar() {
         </button>
       </div>
       <div className="sep" />
+      <button className="tb" onClick={() => useStore.getState().openStream()}>+ Add stream</button>
       <button className="tb" onClick={() => fileInput.current?.click()}>
         ⇪ Upload MP3
       </button>

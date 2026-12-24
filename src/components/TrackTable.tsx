@@ -427,12 +427,16 @@ export function TrackTable() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="rm-cap">Audio</div>
-            <button className="rm-item" onClick={act(() => openAudioEditor(menu.uid))}>
+            {t.streamFormat ? (
+              <button className="rm-item" onClick={act(() => useStore.getState().openStream(t.uid))}>
+                Edit stream URL…
+              </button>
+            ) : <button className="rm-item" onClick={act(() => openAudioEditor(menu.uid))}>
               <span className="rm-lead">
                 <span className="rm-og">✂</span>
                 Edit / cut audio…
               </span>
-            </button>
+            </button>}
             <div className="rm-sep" />
             <div className="rm-cap">When the track finishes</div>
             {END_OPTS.map((o) => (

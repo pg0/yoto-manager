@@ -203,17 +203,18 @@ export async function updatePlaylist(card: Card): Promise<PublishResult> {
     const uploadedRef = t.icon && t.icon.startsWith('data:') ? refByData.get(t.icon) : undefined;
     const iconRef = uploadedRef ?? toIconRef(t.icon);
     const display = iconRef ? { icon16x16: iconRef } : orig?.display;
-    // a freshly uploaded track carries a yoto:# trackUrl; otherwise keep origin
-    const trackUrl = isYotoRef(t.trackUrl) ? t.trackUrl : origTrack?.trackUrl;
+    // Only explicit streams may publish an HTTP URL instead of a signed preview's original ref.
+    const trackUrl = t.streamFormat || isYotoRef(t.trackUrl) ? t.trackUrl : origTrack?.trackUrl;
 
     const innerTrack = {
       ...(origTrack ?? {}),
       key: '01',
       title: t.title,
       overlayLabel,
-      duration: t.duration || origTrack?.duration || 0,
-      fileSize: t.size || origTrack?.fileSize || 0,
-      type: origTrack?.type ?? 'audio',
+      duration: t.streamFormat ? 0 : t.duration || origTrack?.duration || 0,
+      fileSize: t.streamFormat ? 0 : t.size || origTrack?.fileSize || 0,
+      type: t.streamFormat ? 'stream' : origTrack?.type ?? 'audio',
+      ...(t.streamFormat ? { format: t.streamFormat } : {}),
       ...(display ? { display } : {}),
       ...(trackUrl ? { trackUrl } : {}),
     };
@@ -238,7 +239,9 @@ export async function updatePlaylist(card: Card): Promise<PublishResult> {
   // keys drifted from the server's (a failed refetch after an earlier publish),
   // and saving it would blank that track's media on Yoto. Newly uploaded rows
   // carry their own yoto:# ref, so they are fine.
-  const orphans = creating ? [] : card.tracks.filter((t) => !isYotoRef(t.trackUrl) && !byKey.has(t.key));
+  const orphans = creating ? [] : card.tracks.filter((t) =>
+    !(t.streamFormat && t.trackUrl && t.key.startsWith('stream:')) && !isYotoRef(t.trackUrl) && !byKey.has(t.key),
+  );
   if (orphans.length) {
     return {
       ok: false,

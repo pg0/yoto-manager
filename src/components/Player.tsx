@@ -236,13 +236,13 @@ export function Player() {
     }
     a.play().catch(() => setPlaying(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playingUid, outputBox?.deviceId]);
+  }, [playingUid, outputBox?.deviceId, streamable]);
 
   // decode the audio into normalized peaks for the waveform
   useEffect(() => {
     let cancelled = false;
     setPeaks(null);
-    if (!streamable) return;
+    if (!streamable || track?.streamFormat) return;
     (async () => {
       try {
         const res = await fetch(mediaUrl(streamable));
@@ -273,7 +273,7 @@ export function Player() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playingUid]);
+  }, [playingUid, streamable, track?.streamFormat]);
 
   // draw the waveform on the canvas
   useEffect(() => {
