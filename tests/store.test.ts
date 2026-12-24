@@ -151,7 +151,7 @@ describe('uploading several files', () => {
       (f) => new Promise((ok, fail) => pending.set(f.name, { ok, fail })),
     );
     const done = (name: string) =>
-      pending.get(name)!.ok({ trackUrl: `yoto:#${name}`, duration: 10, fileSize: 100 });
+      pending.get(name)!.ok({ trackUrl: `yoto:#${name}`, duration: 10, fileSize: 100, format: 'opus', channels: 'mono' });
 
     const files = ['a.mp3', 'b.mp3', 'c.mp3'].map((n) => new File(['x'], n));
     const run = useStore.getState().uploadFiles(files);
@@ -166,6 +166,7 @@ describe('uploading several files', () => {
     done('a.mp3');
     await run;
     expect(active().tracks.map((t) => t.title)).toEqual(['One', 'Two', 'Three', 'a', 'c']);
-    expect(active().tracks.map((t) => t.key)).toEqual(['00', '01', '02', '03', '04']);
+    expect(new Set(active().tracks.map((t) => t.key)).size).toBe(5);
+    expect(active().tracks[3]).toMatchObject({ audioFormat: 'opus', channels: 'mono' });
   });
 });

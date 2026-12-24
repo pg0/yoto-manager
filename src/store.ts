@@ -215,7 +215,7 @@ interface State {
   /** open the audio trim editor for one track */
   openAudioEditor: (uid: string) => void;
   /** replace a track's audio after a cut (new yoto:# ref + duration/size), dirty */
-  applyTrackAudio: (uid: string, patch: { trackUrl: string; duration: number; size: number }) => void;
+  applyTrackAudio: (uid: string, audio: UploadedTrack) => void;
   closeDrawer: () => void;
 
   undo: () => void;
@@ -410,12 +410,14 @@ export const useStore = create<State>((set, get) => ({
       const cur = get();
       const c = cur.cards.find((x) => x.id === card.id);
       if (!c) return;
-      const added: Track[] = ready.map(({ id, file, res }, i) => ({
-        key: String(c.tracks.length + i).padStart(2, '0'),
+      const added: Track[] = ready.map(({ id, file, res }) => ({
+        key: `upload:${id}`,
         uid: `${c.id}:new:${id}`,
         title: file.name.replace(/\.[^.]+$/, ''),
         duration: res.duration,
         size: res.fileSize,
+        audioFormat: res.format,
+        channels: res.channels,
         icon: null,
         emoji: null,
         trackUrl: res.trackUrl, // yoto:#<sha> - becomes playable after publish+refetch
@@ -931,7 +933,8 @@ export const useStore = create<State>((set, get) => ({
     if (!card) return;
     const undoStack = [...s.undoStack, JSON.stringify(card.tracks)].slice(-50);
     const tracks = card.tracks.map((t) =>
-      t.uid === uid ? { ...t, trackUrl: patch.trackUrl, duration: patch.duration, size: patch.size } : t,
+      t.uid === uid ? { ...t, trackUrl: patch.trackUrl, duration: patch.duration, size: patch.fileSize,
+        audioFormat: patch.format, channels: patch.channels } : t,
     );
     const cards = s.cards.map((c) => (c.id === card.id ? { ...c, tracks, dirty: true } : c));
     persist(cards);

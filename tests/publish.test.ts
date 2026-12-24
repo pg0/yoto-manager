@@ -137,11 +137,18 @@ describe('refusing to write a card that would lose audio', () => {
 
   it('still allows a freshly uploaded track, which brings its own ref', async () => {
     const res = await updatePlaylist(
-      card([row('00', 'One'), row('99', 'New upload', { trackUrl: 'yoto:#fresh' })]),
+      card([row('00', 'One'), row('upload:new', 'New upload', {
+        trackUrl: 'yoto:#fresh', audioFormat: 'opus', channels: 'stereo', duration: 42, size: 1048576,
+      })]),
     );
 
     expect(res.ok).toBe(true);
-    expect(sentChapters()[1].tracks[0].trackUrl).toBe('yoto:#fresh');
+    expect(sentChapters()[1].tracks[0]).toMatchObject({
+      trackUrl: 'yoto:#fresh', type: 'audio', format: 'opus', channels: 'stereo', duration: 42, fileSize: 1048576,
+    });
+    expect(JSON.parse(yotoFetch.mock.calls[0][1]!.body!).metadata.media).toMatchObject({
+      duration: 102, fileSize: 1049576, readableFileSize: 1,
+    });
   });
 
   it('aborts before any write when the canonical read is forbidden', async () => {

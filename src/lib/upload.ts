@@ -17,8 +17,8 @@ export interface UploadedTrack {
   trackUrl: string; // yoto:#<sha>
   duration: number;
   fileSize: number;
-  channels?: string;
-  format?: string;
+  channels?: string | number;
+  format: string;
 }
 
 type Pct = (p: number) => void;
@@ -59,13 +59,15 @@ export async function uploadAudioFile(file: File, onPct: Pct): Promise<UploadedT
       const tj = await t.json();
       const outer = tj.transcode ?? {};
       const finalSha: string | undefined = outer.transcodedSha256;
-      if (finalSha) {
-        const m = outer.transcodedInfo ?? {};
+      const m = outer.transcodedInfo;
+      if (finalSha && typeof m?.format === 'string' && m.format.trim() &&
+          Number.isFinite(m.duration) && m.duration > 0 &&
+          Number.isFinite(m.fileSize) && m.fileSize > 0) {
         onPct(100);
         return {
           trackUrl: `yoto:#${finalSha}`,
-          duration: m.duration ?? 0,
-          fileSize: m.fileSize ?? file.size,
+          duration: m.duration,
+          fileSize: m.fileSize,
           channels: m.channels,
           format: m.format,
         };
@@ -74,5 +76,5 @@ export async function uploadAudioFile(file: File, onPct: Pct): Promise<UploadedT
     onPct(55 + Math.min(40, i));
     await new Promise((r) => setTimeout(r, 1500));
   }
-  throw new Error('transcode timed out');
+  throw new Error('Timed out waiting for transcoded audio and its format, duration and file size');
 }

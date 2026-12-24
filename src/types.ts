@@ -21,6 +21,8 @@ export interface Track {
   onEnd?: TrackEnd;
   /** streamable media URL (secure-media.yotoplay.com) for in-app playback */
   trackUrl?: string;
+  audioFormat?: string;
+  channels?: string | number;
 }
 
 /** Card-level playback config pushed to Yoto on publish. */

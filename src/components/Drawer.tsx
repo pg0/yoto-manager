@@ -428,7 +428,7 @@ function AudioEditDrawer() {
       const file = cutToWavFile(buffer, start, end, track?.title ?? 'audio');
       setBusy('Uploading…');
       const res = await uploadAudioFile(file, setPct);
-      applyTrackAudio(uid, { trackUrl: res.trackUrl, duration: res.duration, size: res.fileSize });
+      applyTrackAudio(uid, res);
     } catch (e) {
       setBusy(null);
       showToast(`Cut failed: ${(e as Error).message}`);

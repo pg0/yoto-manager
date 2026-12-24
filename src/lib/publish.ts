@@ -206,30 +206,33 @@ export async function updatePlaylist(card: Card): Promise<PublishResult> {
     // a freshly uploaded track carries a yoto:# trackUrl; otherwise keep origin
     const trackUrl = isYotoRef(t.trackUrl) ? t.trackUrl : origTrack?.trackUrl;
 
+    const replaced = isYotoRef(t.trackUrl);
     const innerTrack = {
       ...(origTrack ?? {}),
       key: '01',
       title: t.title,
       overlayLabel,
-      duration: t.duration || origTrack?.duration || 0,
-      fileSize: t.size || origTrack?.fileSize || 0,
-      type: origTrack?.type ?? 'audio',
+      duration: replaced ? t.duration : origTrack?.duration ?? t.duration,
+      fileSize: replaced ? t.size : origTrack?.fileSize ?? t.size,
+      type: replaced ? 'audio' : origTrack?.type ?? 'audio',
+      ...(replaced && t.audioFormat ? { format: t.audioFormat, channels: t.channels } : {}),
       ...(display ? { display } : {}),
       ...(trackUrl ? { trackUrl } : {}),
     };
 
+    const tracks = [innerTrack, ...(orig?.tracks ?? []).slice(1)];
     return {
       ...(orig ?? {}),
       key,
       title: t.title,
       overlayLabel,
-      duration: t.duration || orig?.duration || 0,
-      fileSize: t.size || orig?.fileSize || 0,
+      duration: tracks.reduce((sum, tr) => sum + (tr.duration ?? 0), 0),
+      fileSize: tracks.reduce((sum, tr) => sum + (tr.fileSize ?? 0), 0),
       ...(display ? { display } : {}),
       // a UI row is the chapter's FIRST track; any further tracks in that
       // chapter are carried over untouched. Writing just [innerTrack] would
       // delete them from the card - silently, on every publish.
-      tracks: [innerTrack, ...(orig?.tracks ?? []).slice(1)],
+      tracks,
     };
   });
 
@@ -261,6 +264,8 @@ export async function updatePlaylist(card: Card): Promise<PublishResult> {
     autoadvance: card.settings.loop ? 'repeat' : 'next',
     shuffle,
   };
+  const duration = chapters.reduce((sum, ch) => sum + ch.duration, 0);
+  const fileSize = chapters.reduce((sum, ch) => sum + ch.fileSize, 0);
   const payload: Record<string, unknown> = {
     // omit cardId when creating - Yoto assigns one and returns it
     ...(creating ? {} : { cardId: raw!.cardId }),
@@ -268,6 +273,7 @@ export async function updatePlaylist(card: Card): Promise<PublishResult> {
     ...(raw?.slug ? { slug: raw.slug } : {}),
     metadata: {
       ...raw?.metadata,
+      media: { ...raw?.metadata?.media, duration, fileSize, readableFileSize: Math.round(fileSize / 1024 / 1024 * 10) / 10 },
       ...(cover ? { cover } : {}),
       description: card.description ?? raw?.metadata?.description ?? '',
     },
